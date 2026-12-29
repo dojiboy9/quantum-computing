@@ -1,7 +1,33 @@
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister, transpile
+"""Deutsch-Jozsa algorithm in Qiskit.
+
+Given a function f: {0,1}^n -> {0,1} that is promised to be either constant
+(same output everywhere) or balanced (0 on exactly half the inputs), decide
+which one it is with a single call to the oracle U_f|x>|c> = |x>|c XOR f(x)>.
+
+The oracle is read from stdin as a truth table: n on the first line, then
+f(0), f(1), ..., f(2^n - 1), one per line (see the d.*.in files). The script
+prints CONSTANT or BALANCED.
+
+Usage:
+    python deutsch-jozsa.py < d.1.in              ideal local simulator (default)
+    python deutsch-jozsa.py --fake < d.1.in       local simulator with the noise of a real IBM chip (FakeTorino)
+    python deutsch-jozsa.py --hardware < d.1.in   real IBM quantum computer (needs a saved IBM Quantum account)
+
+Options:
+    --shots N         number of runs (default 1 on the ideal simulator, 1000 otherwise)
+    --backend NAME    with --hardware, use this chip instead of the least busy one
+
+Write-up: https://www.dojideon.com/quantum/deutsch-jozsa
+"""
+
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 from qiskit.quantum_info import Statevector
+from qiskit.transpiler import generate_preset_pass_manager
 from qiskit_aer import AerSimulator
+from qiskit_ibm_runtime import SamplerV2 as Sampler
+import argparse
 import math
+import sys
 import numpy as np
 
 np.set_printoptions(precision=1, suppress=True)
@@ -9,6 +35,7 @@ np.set_printoptions(precision=1, suppress=True)
 import random
 
 def binary(x, n):
+    """Return x as an n-character binary string, most significant bit first (binary(3, 4) == "0011")."""
     ans = ""
     for i in range(n):
         ans += chr(x%2 + ord('0'))
@@ -16,7 +43,19 @@ def binary(x, n):
     return ans[::-1]
 
 def get_f_from_input():
-    # return n, f from input
+    """Read a truth table from stdin and build U_f as an XOR of ANDs.
+
+    Splitting on bit j, f = f_0 XOR (x_j AND f_0) XOR (x_j AND f_1)
+                          = f_0 XOR (x_j AND (f_0 XOR f_1)).
+    Doing this for every bit writes f as an XOR of terms, where each term is
+    an AND of some subset of the bits (the algebraic normal form). Since the
+    terms are XORed, each one is a single gate on c: the empty term is an X,
+    a single bit is a CX, and a term with k bits is a k-controlled X.
+
+    Constant 1 becomes one X gate and parity becomes n CX gates, instead of
+    one n-controlled X per 1 in the truth table. A random f still needs about
+    2^(n-1) terms.
+    """
     n = int(input())
     f_memo = {}
     N = 2**n
@@ -24,28 +63,55 @@ def get_f_from_input():
         f_memo[i] = int(input())
         assert f_memo[i] == 1 or f_memo[i] == 0
 
+    # anf[mask] = 1 if the AND of the bits in mask is one of the XORed terms
+    anf = [f_memo[i] for i in range(N)]
+    for j in range(n):
+        for mask in range(N):
+            if mask >> j & 1:
+                anf[mask] ^= anf[mask ^ (1 << j)]
+
     def f(qc,x,c):
-        for i in range(N):
-            if f_memo[i]:
-                bi = binary(i,n)
-                assert len(bi) == n
-                for j in range(n):
-                    bit_j = bi[n-1-j]
-                    assert bit_j == '1' or bit_j == '0'
-                    if bit_j == '0':
-                        qc.x(j)
-
-                qc.mcx(x,c)
-
-                for j in range(n):
-                    bit_j = bi[n-1-j]
-                    assert bit_j == '1' or bit_j == '0'
-                    if bit_j == '0':
-                        qc.x(j)
+        for mask in range(N):
+            if anf[mask]:
+                controls = [x[j] for j in range(n) if mask >> j & 1]
+                if len(controls) == 0:
+                    qc.x(c)
+                elif len(controls) == 1:
+                    qc.cx(controls[0], c)
+                else:
+                    qc.mcx(controls, c)
 
     return n, f
 
+def parse_args():
+    """Parse the command-line flags that choose where to run (see the usage at the top of the file)."""
+    p = argparse.ArgumentParser(description="Deutsch-Jozsa on a simulator or on IBM hardware. Oracle is read from stdin.")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--fake", action="store_true", help="noisy local simulator modeled on a real IBM chip")
+    mode.add_argument("--hardware", action="store_true", help="run on a real IBM quantum computer")
+    p.add_argument("--shots", type=int, default=None)
+    p.add_argument("--backend", default=None, help="with --hardware: backend name, e.g. ibm_torino")
+    return p.parse_args()
+
+def get_backend(args):
+    """Return the backend to run on: the ideal AerSimulator, a noisy simulator
+    modeled on IBM Torino (--fake), or a real IBM quantum computer (--hardware)."""
+    if args.hardware:
+        from qiskit_ibm_runtime import QiskitRuntimeService
+        service = QiskitRuntimeService()  # uses the account saved with save_account
+        if args.backend:
+            return service.backend(args.backend)
+        return service.least_busy(operational=True, simulator=False)
+    if args.fake:
+        from qiskit_ibm_runtime.fake_provider import FakeTorino
+        return AerSimulator.from_backend(FakeTorino())
+    return AerSimulator()
+
 def main() -> None:
+    """Build the Deutsch-Jozsa circuit for the oracle on stdin, run it, and print CONSTANT or BALANCED."""
+    args = parse_args()
+    shots = args.shots or (1 if not (args.fake or args.hardware) else 1000)
+
     # n is num_inputs, f is the oracle function
     n,f = get_f_from_input()
 
@@ -74,14 +140,25 @@ def main() -> None:
     qc.measure(x, x_reg)
     qc.measure(c, c_reg)
     
-    # Convert the abstract circuit into instructions supported by this backend, and simulate
-    simulator = AerSimulator()
-    compiled = transpile(qc, simulator)
-    job = simulator.run(compiled, shots=1)
+    # Convert the abstract circuit into instructions supported by this backend (its native gates and qubit wiring)
+    backend = get_backend(args)
+    pm = generate_preset_pass_manager(backend=backend, optimization_level=1)
+    compiled = pm.run(qc)
+
+    # Run it. Diagnostics go to stderr so stdout is just the answer (matches the .out files)
+    sampler = Sampler(mode=backend)
+    job = sampler.run([compiled], shots=shots)
+    if args.hardware:
+        print(f"backend: {backend.name}, job id: {job.job_id()} (waiting in queue...)", file=sys.stderr)
     result = job.result()
-    counts = result.get_counts()
-    key = "1 " + binary(0,n)
-    answer = "CONSTANT" if key in counts and counts[key] > 0 else "BALANCED"
+
+    # Only look at the input qubits: CONSTANT means we measured |0^n>.
+    # On noisy hardware that won't happen on every shot, so take the majority.
+    counts = result[0].data.x_reg.get_counts()
+    zeros = counts.get(binary(0,n), 0)
+    if args.fake or args.hardware:
+        print(f"depth after transpile: {compiled.depth()}, |0^n> in {zeros}/{shots} shots", file=sys.stderr)
+    answer = "CONSTANT" if zeros > shots / 2 else "BALANCED"
     print(answer)
 
 
