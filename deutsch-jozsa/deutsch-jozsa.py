@@ -10,7 +10,7 @@ prints CONSTANT or BALANCED.
 
 Usage:
     python deutsch-jozsa.py < d.1.in              ideal local simulator (default)
-    python deutsch-jozsa.py --fake < d.1.in       local simulator with the noise of a real IBM chip (FakeTorino)
+    python deutsch-jozsa.py --fake < d.1.in       local simulator with the noise of a real IBM chip (FakeKingston)
     python deutsch-jozsa.py --hardware < d.1.in   real IBM quantum computer (needs a saved IBM Quantum account)
 
 Options:
@@ -95,7 +95,7 @@ def parse_args():
 
 def get_backend(args):
     """Return the backend to run on: the ideal AerSimulator, a noisy simulator
-    modeled on IBM Torino (--fake), or a real IBM quantum computer (--hardware)."""
+    modeled on IBM Kingston (--fake), or a real IBM quantum computer (--hardware)."""
     if args.hardware:
         from qiskit_ibm_runtime import QiskitRuntimeService
         service = QiskitRuntimeService()  # uses the account saved with save_account
@@ -103,8 +103,8 @@ def get_backend(args):
             return service.backend(args.backend)
         return service.least_busy(operational=True, simulator=False)
     if args.fake:
-        from qiskit_ibm_runtime.fake_provider import FakeTorino
-        return AerSimulator.from_backend(FakeTorino())
+        from qiskit_ibm_runtime.fake_provider import FakeKingston
+        return AerSimulator.from_backend(FakeKingston())
     return AerSimulator()
 
 def main() -> None:
