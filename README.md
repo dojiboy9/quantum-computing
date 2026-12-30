@@ -13,6 +13,7 @@ pip install -r requirements.txt
 ## What's here
 
 - `deutsch-jozsa/`: Deutsch–Jozsa. Reads an oracle as a truth table from stdin and prints `CONSTANT` or `BALANCED`. The `d.*.in` / `d.*.out` files are test cases. [Write-up](https://www.dojideon.com/quantum/deutsch-jozsa)
+- `deutsch-jozsa/gen.py`: makes a random constant or balanced oracle, e.g. `python gen.py 10 balanced | python deutsch-jozsa.py`.
 - `qft.py`: the quantum Fourier transform, built by hand and compared with Qiskit's.
 
 ## Running Deutsch–Jozsa
@@ -34,5 +35,5 @@ QiskitRuntimeService.save_account(channel="ibm_quantum_platform", token="<API ke
 To run all the tests:
 
 ```
-for i in $(seq 1 30); do [ "$(python deutsch-jozsa.py < d.$i.in)" = "$(cat d.$i.out)" ] && echo "d.$i ok" || echo "d.$i FAIL"; done
+for i in $(seq 1 44); do [ "$(python deutsch-jozsa.py < d.$i.in)" = "$(cat d.$i.out)" ] && echo "d.$i ok" || echo "d.$i FAIL"; done
 ```
