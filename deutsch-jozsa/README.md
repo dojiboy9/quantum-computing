@@ -7,9 +7,9 @@ Given a function f on n bits that is either constant or balanced, decide which w
 ## Running
 
 ```
-python deutsch-jozsa.py < d.1.in              # ideal simulator
-python deutsch-jozsa.py --fake < d.1.in       # simulator with a real IBM chip's noise, no account needed
-python deutsch-jozsa.py --hardware < d.1.in   # a real IBM quantum computer (see the top-level README)
+python deutsch-jozsa.py < test-data/d.1.in              # ideal simulator
+python deutsch-jozsa.py --fake < test-data/d.1.in       # simulator with a real IBM chip's noise, no account needed
+python deutsch-jozsa.py --hardware < test-data/d.1.in   # a real IBM quantum computer (see the top-level README)
 ```
 
 `gen.py` makes a random constant or balanced oracle:
@@ -20,8 +20,8 @@ python gen.py 10 balanced | python deutsch-jozsa.py
 
 ## Tests
 
-`d.*.in` / `d.*.out` are test cases, up to n = 12. To run them all:
+`test-data/d.*.in` / `test-data/d.*.out` are test cases, up to n = 12. To run them all:
 
 ```
-for i in $(seq 1 44); do [ "$(python deutsch-jozsa.py < d.$i.in)" = "$(cat d.$i.out)" ] && echo "d.$i ok" || echo "d.$i FAIL"; done
+for i in $(seq 1 44); do [ "$(python deutsch-jozsa.py < test-data/d.$i.in)" = "$(cat test-data/d.$i.out)" ] && echo "d.$i ok" || echo "d.$i FAIL"; done
 ```

@@ -5,13 +5,13 @@ Given a function f: {0,1}^n -> {0,1} that is promised to be either constant
 which one it is with a single call to the oracle U_f|x>|c> = |x>|c XOR f(x)>.
 
 The oracle is read from stdin as a truth table: n on the first line, then
-f(0), f(1), ..., f(2^n - 1), one per line (see the d.*.in files). The script
+f(0), f(1), ..., f(2^n - 1), one per line (see the test-data/d.*.in files). The script
 prints CONSTANT or BALANCED.
 
 Usage:
-    python deutsch-jozsa.py < d.1.in              ideal local simulator (default)
-    python deutsch-jozsa.py --fake < d.1.in       local simulator with the noise of a real IBM chip (FakeKingston)
-    python deutsch-jozsa.py --hardware < d.1.in   real IBM quantum computer (needs a saved IBM Quantum account)
+    python deutsch-jozsa.py < test-data/d.1.in              ideal local simulator (default)
+    python deutsch-jozsa.py --fake < test-data/d.1.in       local simulator with the noise of a real IBM chip (FakeKingston)
+    python deutsch-jozsa.py --hardware < test-data/d.1.in   real IBM quantum computer (needs a saved IBM Quantum account)
 
 Options:
     --shots N         number of runs (default 1 on the ideal simulator, 1000 otherwise)

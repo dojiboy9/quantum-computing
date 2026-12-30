@@ -1,4 +1,4 @@
-"""Generate a random Deutsch-Jozsa oracle as a truth table (same format as the d.*.in files).
+"""Generate a random Deutsch-Jozsa oracle as a truth table (same format as the test-data/d.*.in files).
 
 Usage:
     python gen.py N balanced [TERMS] [SEED]
