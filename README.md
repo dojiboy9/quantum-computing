@@ -4,7 +4,7 @@ My Qiskit code for the quantum algorithms I'm studying. The write-ups (problem, 
 
 ## Contents
 
-| Folder / file | Algorithm | Write-up |
+| Folder | Algorithm | Write-up |
 |---|---|---|
 | [`deutsch-jozsa/`](deutsch-jozsa/) | Deutsch–Jozsa | [link](https://www.dojideon.com/quantum/deutsch-jozsa) |
 | [`qft/`](qft/) | Quantum Fourier transform (built by hand, compared with Qiskit's) | |
