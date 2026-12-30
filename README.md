@@ -7,9 +7,9 @@ My Qiskit code for the quantum algorithms I'm studying. The write-ups (problem, 
 | Folder / file | Algorithm | Write-up |
 |---|---|---|
 | [`deutsch-jozsa/`](deutsch-jozsa/) | Deutsch–Jozsa | [link](https://www.dojideon.com/quantum/deutsch-jozsa) |
-| `qft.py` | Quantum Fourier transform (built by hand, compared with Qiskit's) | |
+| [`qft/`](qft/) | Quantum Fourier transform (built by hand, compared with Qiskit's) | |
 
-Each folder has its own README with how to run it.
+There's one folder per problem, with the Python code, a README on how to run it, and a `test-data/` folder when there are test cases.
 
 ## Setup
 
